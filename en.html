@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Daily PT Exercises</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2933; --sub:#7b8794;
+    --accent:#3a8fd6; --accent-d:#2f73ad; --done:#43b97f; --line:#e4e8ee;
+    --shadow:0 2px 10px rgba(30,50,80,.07);
+  }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); padding:16px 14px 86px; max-width:560px; margin:0 auto;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{ margin-bottom:14px; }
+  .date{ font-size:13px; color:var(--sub); }
+  h1{ font-size:22px; font-weight:700; margin-top:2px; }
+  .view{ display:none; } .view.active{ display:block; }
+
+  .progress-wrap{ background:var(--card); border-radius:16px; padding:16px; box-shadow:var(--shadow); margin-bottom:14px; }
+  .progress-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .progress-label{ font-size:14px; color:var(--sub); }
+  .progress-count{ font-size:15px; font-weight:600; }
+  .bar{ height:12px; background:#e9eef4; border-radius:99px; overflow:hidden; }
+  .bar-fill{ height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--done)); border-radius:99px; transition:width .4s ease; }
+  .all-done{ text-align:center; color:var(--done); font-weight:600; font-size:15px; margin-top:12px; display:none; }
+  .est{ text-align:center; font-size:13px; color:var(--sub); margin-top:10px; }
+
+  .start-guide{ width:100%; padding:15px; border:none; border-radius:14px; background:var(--accent); color:#fff;
+    font-size:16px; font-weight:700; cursor:pointer; box-shadow:var(--shadow); margin-bottom:16px; }
+  .start-guide:active{ background:var(--accent-d); }
+
+  .ex{ background:var(--card); border-radius:16px; box-shadow:var(--shadow); margin-bottom:14px; overflow:hidden; transition:opacity .3s; }
+  .ex.done{ opacity:.62; }
+  .ex-head{ display:flex; align-items:center; padding:14px 16px; gap:12px; cursor:pointer; }
+  .check{ flex:0 0 30px; width:30px; height:30px; border-radius:50%; border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center; transition:all .2s; background:#fff; }
+  .ex.done .check{ background:var(--done); border-color:var(--done); }
+  .check svg{ width:16px; height:16px; opacity:0; transition:opacity .2s; }
+  .ex.done .check svg{ opacity:1; }
+  .ex-info{ flex:1; min-width:0; }
+  .ex-name{ font-size:17px; font-weight:600; }
+  .ex.done .ex-name{ text-decoration:line-through; color:var(--sub); }
+  .ex-meta{ font-size:13px; color:var(--sub); margin-top:2px; }
+  .chev{ flex:0 0 auto; color:var(--sub); transition:transform .25s; }
+  .ex.open .chev{ transform:rotate(180deg); }
+
+  .ex-body{ max-height:0; overflow:hidden; transition:max-height .35s ease; }
+  .ex.open .ex-body{ max-height:760px; }
+  .ex-body-inner{ padding:0 16px 16px; border-top:1px solid var(--line); }
+  .pose{ display:block; width:100%; max-width:240px; margin:14px auto 4px; }
+  .pose line, .pose path, .pose circle{ stroke:var(--accent); stroke-width:3.4; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .pose .floor{ stroke:#d3dbe4; stroke-width:2.4; }
+  .ex-desc{ font-size:14px; line-height:1.6; color:#52606d; padding-top:8px; }
+  .media{ display:flex; gap:10px; margin:12px 0 2px; }
+  .media a{ flex:1; text-align:center; padding:9px 6px; border-radius:10px; background:#eef4fa; color:var(--accent-d); font-size:13px; font-weight:600; text-decoration:none; }
+  .media a:active{ background:#dde9f5; }
+
+  .tools{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .tool{ flex:1; min-width:130px; background:#f5f8fb; border-radius:12px; padding:12px; text-align:center; }
+  .tool-label{ font-size:12px; color:var(--sub); margin-bottom:8px; }
+  .counter-row{ display:flex; align-items:center; justify-content:center; gap:14px; }
+  .cbtn{ width:36px; height:36px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:20px; font-weight:600; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .cbtn:active{ background:var(--accent-d); }
+  .cval{ font-size:20px; font-weight:700; min-width:52px; }
+  .cval small{ font-size:13px; color:var(--sub); font-weight:500; }
+
+  .timer-val{ font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; margin-bottom:8px; }
+  .tbtns{ display:flex; gap:8px; justify-content:center; }
+  .tbtn{ padding:7px 16px; border-radius:9px; border:none; font-size:14px; font-weight:600; cursor:pointer; background:var(--accent); color:#fff; }
+  .tbtn.ghost{ background:#e4ebf2; color:var(--ink); }
+  .tbtn:active{ opacity:.8; }
+
+  .done-btn{ width:100%; margin-top:14px; padding:13px; border-radius:12px; border:none; background:var(--done); color:#fff; font-size:15px; font-weight:600; cursor:pointer; }
+  .ex.done .done-btn{ background:#e4ebf2; color:var(--sub); }
+
+  /* plan page */
+  .plan-row{ background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:12px 14px; margin-bottom:12px; }
+  .plan-top{ display:flex; align-items:center; gap:10px; }
+  .plan-name{ flex:1; font-size:15px; font-weight:600; line-height:1.3; }
+  .plan-type{ font-size:12px; color:var(--sub); font-weight:400; margin-top:2px; }
+  .mv{ display:flex; flex-direction:column; gap:4px; }
+  .mv button{ width:30px; height:24px; border:none; border-radius:7px; background:#eef2f7; color:var(--accent); font-size:12px; cursor:pointer; }
+  .mv button:active{ background:#dde6ef; }
+  .mv button:disabled{ opacity:.3; cursor:default; }
+  .plan-edit{ display:flex; gap:18px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+  .pe-group{ display:flex; align-items:center; gap:10px; }
+  .pe-group .lbl{ font-size:13px; color:var(--sub); }
+  .pe-val{ font-size:18px; font-weight:700; min-width:26px; text-align:center; }
+  .sbtn{ width:32px; height:32px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-size:18px; font-weight:600; cursor:pointer; }
+  .sbtn:active{ background:var(--accent-d); }
+  .plan-actions{ text-align:center; margin-top:6px; }
+  .plan-note{ font-size:12px; color:var(--sub); text-align:center; margin-bottom:14px; }
+  .plan-row.off{ opacity:.5; }
+  .ptoggle{ flex:0 0 auto; border:none; border-radius:999px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer; }
+  .ptoggle.on{ background:#e3f3ea; color:var(--done); }
+  .ptoggle:not(.on){ background:#f0e3e3; color:#b4565a; }
+  .pdrag{ flex:0 0 auto; color:#c2ccd6; cursor:grab; touch-action:none; padding:2px; display:flex; align-items:center; }
+  .sortable-ghost{ opacity:.35; }
+  .sortable-chosen{ box-shadow:0 6px 18px rgba(30,50,80,.18); }
+
+  /* progress page */
+  .stats{ display:flex; gap:10px; margin-bottom:16px; }
+  .stat{ flex:1; background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:14px 8px; text-align:center; }
+  .stat .num{ font-size:26px; font-weight:800; color:var(--accent); }
+  .stat .lbl{ font-size:12px; color:var(--sub); margin-top:3px; }
+  .cal-card{ background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px; }
+  .cal-title{ font-size:14px; font-weight:600; margin-bottom:12px; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal-h{ font-size:11px; color:var(--sub); text-align:center; padding-bottom:2px; }
+  .cell{ aspect-ratio:1; border-radius:7px; background:#e9eef4; display:flex; align-items:center; justify-content:center; font-size:11px; color:#9aa7b4; }
+  .cell.today{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .cell.empty{ background:transparent; }
+  .legend{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:14px; font-size:11px; color:var(--sub); }
+  .legend i{ width:14px; height:14px; border-radius:4px; display:inline-block; }
+
+  footer{ text-align:center; font-size:12px; color:var(--sub); margin-top:20px; }
+  .reset{ background:none; border:none; color:var(--accent); font-size:13px; cursor:pointer; text-decoration:underline; margin-top:6px; }
+
+  /* bottom nav */
+  .nav{ position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line);
+    display:flex; max-width:560px; margin:0 auto; z-index:40; padding-bottom:env(safe-area-inset-bottom); }
+  .nav button{ flex:1; padding:9px 0 12px; background:none; border:none; font-size:11px; color:var(--sub); cursor:pointer; }
+  .nav button.active{ color:var(--accent); font-weight:700; }
+  .nav .ic{ display:block; font-size:20px; margin-bottom:1px; }
+
+  /* guided overlay */
+  .overlay{ position:fixed; inset:0; background:rgba(244,246,249,.97); z-index:60; display:none; flex-direction:column;
+    align-items:center; justify-content:center; padding:24px; text-align:center; }
+  .overlay.show{ display:flex; }
+  .g-step{ font-size:14px; color:var(--sub); margin-bottom:6px; }
+  .g-name{ font-size:26px; font-weight:800; margin-bottom:4px; }
+  .g-sub{ font-size:15px; color:var(--sub); margin-bottom:16px; }
+  .g-pose{ width:80%; max-width:300px; margin-bottom:18px; }
+  .g-count{ font-size:64px; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; line-height:1; min-height:64px; }
+  .g-set{ font-size:15px; color:var(--sub); margin-top:6px; margin-bottom:22px; }
+  .g-prog{ width:80%; max-width:300px; height:8px; background:#e3e9f0; border-radius:99px; overflow:hidden; margin-bottom:18px; }
+  .g-prog-fill{ height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--done)); border-radius:99px; transition:width .4s ease; }
+  .g-pace{ width:70%; max-width:260px; height:10px; background:#e3e9f0; border-radius:99px; overflow:hidden; margin:2px 0 18px; }
+  .g-pace-fill{ height:100%; width:0; background:var(--accent); border-radius:99px; }
+  .g-btns{ display:flex; gap:12px; }
+  .g-btns button{ padding:12px 18px; border-radius:12px; border:none; font-size:15px; font-weight:700; cursor:pointer; }
+  .g-pause{ background:var(--accent); color:#fff; }
+  .g-skip{ background:#e4ebf2; color:var(--ink); }
+  .g-stop{ background:#f0d3d3; color:#9b3b3b; }
+</style>
+</head>
+<body>
+<header>
+  <div class="date" id="today"></div>
+  <h1 id="vtitle">Today's PT 🧘</h1>
+</header>
+
+<!-- Today -->
+<div class="view active" id="view-today">
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span class="progress-label">Progress</span>
+      <span class="progress-count" id="pcount">0 / 0</span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="pfill"></div></div>
+    <div class="est" id="estLine"></div>
+    <div class="all-done" id="alldone">🎉 Awesome — all done for today!</div>
+  </div>
+  <button class="start-guide" id="startGuide">▶ Start Voice Guide (hands-free)</button>
+  <div id="list"></div>
+  <footer>
+    Follow your physical therapist's plan — take it easy 💙<br>
+    <button class="reset" id="resetBtn">Reset today's check-ins</button>
+  </footer>
+</div>
+
+<!-- Plan -->
+<div class="view" id="view-plan">
+  <div class="plan-note">Use ▲▼ or drag to reorder, +/− to change sets/reps, and the right button to include or skip today. Changes save automatically.</div>
+  <div class="plan-note" id="planTotal" style="margin-top:-8px;font-weight:700;color:var(--accent-d)"></div>
+  <div id="planList"></div>
+  <div class="plan-actions"><button class="reset" id="planReset">Restore default plan</button></div>
+</div>
+
+<!-- Progress -->
+<div class="view" id="view-progress">
+  <div class="stats">
+    <div class="stat"><div class="num" id="stStreak">0</div><div class="lbl">Day streak</div></div>
+    <div class="stat"><div class="num" id="stMonth">0</div><div class="lbl">This month</div></div>
+    <div class="stat"><div class="num" id="stTotal">0</div><div class="lbl">Total days</div></div>
+  </div>
+  <div class="cal-card">
+    <div class="cal-title">Last 5 weeks</div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="legend">
+      <span>Less</span>
+      <i style="background:#e9eef4"></i>
+      <i style="background:rgba(58,143,214,.45)"></i>
+      <i style="background:rgba(58,143,214,.8)"></i>
+      <i style="background:#43b97f"></i>
+      <span>All done</span>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button data-view="today" class="active"><span class="ic">📋</span>Today</button>
+  <button data-view="plan"><span class="ic">⚙️</span>Plan</button>
+  <button data-view="progress"><span class="ic">📈</span>Progress</button>
+</nav>
+
+<div class="overlay" id="overlay">
+  <div class="g-step" id="gStep"></div>
+  <div class="g-prog"><div class="g-prog-fill" id="gProgFill"></div></div>
+  <div class="g-name" id="gName"></div>
+  <div class="g-sub" id="gSub"></div>
+  <div class="g-pose" id="gPose"></div>
+  <div class="g-count" id="gCount"></div>
+  <div class="g-pace"><div class="g-pace-fill" id="gPaceFill"></div></div>
+  <div class="g-set" id="gSet"></div>
+  <div class="g-btns">
+    <button class="g-pause" id="gPause">Pause</button>
+    <button class="g-skip" id="gSkip">Skip</button>
+    <button class="g-stop" id="gStop">End</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<script>
+const BASE = [
+  { id:'birddog', name:'Bird Dog', sets:2, reps:10, type:'reps', repSecs:5,
+    cue:'Extend the opposite arm and leg, keep your back flat.',
+    desc:'On all fours (hands under shoulders, knees under hips). Brace your core and extend the opposite arm and leg at the same time, keeping your body steady and your back in a straight line. Pause 1–2 seconds, return, then switch sides.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><line x1="68" y1="50" x2="106" y2="50"/><circle cx="116" cy="48" r="7"/><line x1="106" y1="50" x2="106" y2="84"/><line x1="68" y1="50" x2="58" y2="84"/><line x1="106" y1="50" x2="142" y2="34"/><line x1="68" y1="50" x2="34" y2="36"/></svg>` },
+  { id:'happybaby', name:'Happy Baby', sets:1, reps:3, type:'hold', holdSecs:25,
+    cue:'Hold your feet and gently pull your knees toward your armpits.',
+    desc:'Lie on your back, bend both knees toward your chest, and hold the outside of your feet or your ankles. Gently pull your knees toward your armpits to relax your lower back and hips. Hold 20–30 seconds each, breathing deeply.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><circle cx="34" cy="76" r="7"/><line x1="42" y1="78" x2="80" y2="74"/><line x1="80" y1="74" x2="96" y2="44"/><line x1="96" y1="44" x2="86" y2="34"/><line x1="80" y1="74" x2="70" y2="46"/><line x1="70" y1="46" x2="62" y2="36"/><line x1="56" y1="76" x2="86" y2="36"/></svg>` },
+  { id:'breathing', name:'Diaphragmatic Breathing', sets:2, reps:10, type:'reps', repSecs:6,
+    cue:'Breathe in through your nose so your belly rises, then exhale slowly through your mouth.',
+    desc:'Lie down or sit, with one hand on your chest and one on your belly. Breathe in slowly through your nose so your belly rises (keep your chest still), then exhale gently through your mouth so your belly falls. Each full breath in and out counts as one.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><circle cx="26" cy="74" r="7"/><line x1="33" y1="78" x2="118" y2="78"/><line x1="118" y1="78" x2="132" y2="60"/><line x1="60" y1="78" x2="64" y2="64"/><line x1="92" y1="78" x2="96" y2="62"/><path d="M70 50 q14 -14 28 0"/></svg>` },
+  { id:'childpose', name:"Child's Pose Side Stretch", sets:1, reps:3, type:'hold', holdSecs:25,
+    cue:'Reach both hands to one side and feel the stretch along your side.',
+    desc:'Sit your hips back toward your heels and reach your arms forward into child\'s pose. Then slowly walk both hands over to the left to stretch the right side of your body; hold 20–30 seconds, then switch sides.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><path d="M96 84 q4 -22 18 -22"/><line x1="96" y1="84" x2="96" y2="70"/><line x1="114" y1="62" x2="60" y2="74"/><line x1="60" y1="74" x2="30" y2="80"/><circle cx="50" cy="72" r="6"/></svg>` },
+  { id:'squats', name:'Squats', sets:2, reps:10, type:'reps', repSecs:4,
+    cue:'Sit your hips back and down, keep your knees from caving in.',
+    desc:'Feet about shoulder-width, toes slightly out. Sit your hips back and down as if sitting into a chair, keeping your knees tracking over your toes (not caving in). Lower until your thighs are about parallel to the floor, then drive up through your heels. Keep your chest up and core braced.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="92" x2="152" y2="92"/><circle cx="80" cy="22" r="8"/><line x1="80" y1="30" x2="80" y2="54"/><line x1="80" y1="54" x2="58" y2="60"/><line x1="58" y1="60" x2="62" y2="92"/><line x1="80" y1="54" x2="102" y2="60"/><line x1="102" y1="60" x2="98" y2="92"/><line x1="80" y1="38" x2="108" y2="44"/></svg>` },
+  { id:'sumosquat', name:'Sumo Squat', sets:2, reps:10, type:'reps', repSecs:4,
+    cue:'Stand wide with toes out, open your knees toward your toes.',
+    desc:'Feet wider than your shoulders with toes turned out about 45°. Lower your hips into a squat, opening your knees toward your toes and feeling your inner thighs work, then stand and gently squeeze your glutes.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="92" x2="152" y2="92"/><circle cx="80" cy="22" r="8"/><line x1="80" y1="30" x2="80" y2="52"/><line x1="80" y1="52" x2="50" y2="64"/><line x1="50" y1="64" x2="40" y2="92"/><line x1="80" y1="52" x2="110" y2="64"/><line x1="110" y1="64" x2="120" y2="92"/><line x1="80" y1="40" x2="58" y2="56"/><line x1="80" y1="40" x2="102" y2="56"/></svg>` },
+  { id:'clamshells', name:'Clamshells', sets:2, reps:10, type:'reps', repSecs:4,
+    cue:'Keep your heels together and open the top knee like a clamshell.',
+    desc:'Lie on your side with knees bent and stacked, heels together. Keep your pelvis steady (don\'t roll back) and open the top knee upward like a clamshell, feeling the outer glute work, then lower slowly. Finish one side, then switch.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><circle cx="120" cy="58" r="7"/><line x1="114" y1="62" x2="74" y2="74"/><line x1="74" y1="74" x2="54" y2="60"/><line x1="54" y1="60" x2="40" y2="74"/><line x1="74" y1="74" x2="56" y2="80"/><line x1="56" y1="80" x2="40" y2="74"/></svg>` },
+  { id:'hipadduction', name:'Side Lying Hip Adduction', sets:2, reps:10, type:'reps', repSecs:4,
+    cue:'Cross the top leg in front and lift the bottom straight leg upward.',
+    desc:'Lie on your side with the bottom leg straight and the top leg bent and crossed in front, foot on the floor. Lift the bottom straight leg upward, feeling your inner thigh work, then lower slowly. Finish one side, then switch.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><circle cx="120" cy="56" r="7"/><line x1="114" y1="60" x2="74" y2="70"/><line x1="74" y1="70" x2="44" y2="76"/><line x1="74" y1="70" x2="64" y2="84"/><line x1="64" y1="84" x2="84" y2="84"/></svg>` },
+  { id:'butterfly', name:'Supine Butterfly', sets:1, reps:3, type:'hold', holdSecs:25,
+    cue:'Soles together, let your knees sink out to the sides.',
+    desc:'Lie on your back with the soles of your feet together and knees opened out to the sides into a butterfly. Let your knees sink naturally to relax your hips and inner thighs. Hold 20–30 seconds each with deep breaths.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><circle cx="26" cy="76" r="7"/><line x1="33" y1="78" x2="92" y2="76"/><line x1="92" y1="76" x2="74" y2="58"/><line x1="74" y1="58" x2="86" y2="44"/><line x1="92" y1="76" x2="110" y2="58"/><line x1="110" y1="58" x2="98" y2="44"/><line x1="86" y1="44" x2="98" y2="44"/></svg>` },
+  { id:'catcamel', name:'Cat Camel', sets:2, reps:10, type:'reps', repSecs:5,
+    cue:'Inhale to arch and look up, exhale to round your back and tuck your chin.',
+    desc:'On all fours. Inhale as you drop your belly, lift your head and tilt your tailbone up (cow); exhale as you round your back, tuck your head and draw your belly in (cat). One round-and-arch counts as one; move slowly with your breath.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><path d="M58 52 q26 -22 50 0"/><circle cx="116" cy="50" r="7"/><line x1="58" y1="52" x2="56" y2="84"/><line x1="108" y1="52" x2="110" y2="84"/></svg>` },
+  { id:'monsterwalks', name:'Monster Walks', sets:2, reps:10, type:'reps', repSecs:3,
+    cue:'Band above the knees, half-squat and step forward and out, keeping tension.',
+    desc:'Loop a resistance band above your knees or thighs, feet shoulder-width, in a slight squat. Keep your knees pushed out and the band under tension, and step forward and diagonally outward, alternating feet like a monster walking. Each step (left and right) counts as one.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="92" x2="152" y2="92"/><circle cx="80" cy="20" r="8"/><line x1="80" y1="28" x2="80" y2="52"/><line x1="80" y1="34" x2="62" y2="46"/><line x1="80" y1="34" x2="98" y2="46"/><line x1="80" y1="52" x2="64" y2="72"/><line x1="64" y1="72" x2="60" y2="92"/><line x1="80" y1="52" x2="100" y2="70"/><line x1="100" y1="70" x2="110" y2="92"/><line x1="66" y1="64" x2="98" y2="64"/></svg>` },
+  { id:'bandwalks', name:'Band Walks', sets:2, reps:10, type:'reps', repSecs:3,
+    cue:'Band around your legs, half-squat and step sideways, pushing your knees out.',
+    desc:'Loop a band around your thighs or above your ankles and hold a half-squat. Keep tension in the band and step sideways with one foot, then follow with the other, keeping your knees pushed out (not caving in). Walk a few steps one way, then back the other way.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="92" x2="152" y2="92"/><circle cx="80" cy="20" r="8"/><line x1="80" y1="28" x2="80" y2="52"/><line x1="80" y1="34" x2="62" y2="48"/><line x1="80" y1="34" x2="98" y2="48"/><line x1="80" y1="52" x2="54" y2="74"/><line x1="54" y1="74" x2="50" y2="92"/><line x1="80" y1="52" x2="106" y2="74"/><line x1="106" y1="74" x2="110" y2="92"/><line x1="54" y1="86" x2="106" y2="86"/></svg>` },
+  { id:'marches', name:'Core Advanced Marches', sets:2, reps:10, type:'reps', repSecs:4,
+    cue:'Lie on your back in tabletop, low back pressed down, slowly lower one foot to tap and bring it back, alternating.',
+    desc:'Lie on your back in tabletop (thighs vertical, shins parallel to the floor). Keep your lower back pressed into the floor and your core braced; slowly lower one foot to tap the ground and bring it back, alternating like a slow march. Each side counts as one — stay controlled and don\'t let your back arch.',
+    img:`<svg class="pose" viewBox="0 0 160 100"><line class="floor" x1="8" y1="84" x2="152" y2="84"/><circle cx="28" cy="76" r="7"/><line x1="35" y1="78" x2="86" y2="76"/><line x1="86" y1="76" x2="88" y2="52"/><line x1="88" y1="52" x2="112" y2="52"/><line x1="86" y1="76" x2="98" y2="62"/><line x1="98" y1="62" x2="104" y2="82"/></svg>` },
+];
+
+const PLAN_KEY='ptPlan', STORE='ptDaily', HIST_KEY='ptHistory';
+const todayKey=new Date().toISOString().slice(0,10);
+const baseById=id=>BASE.find(e=>e.id===id);
+
+function loadPlan(){
+  try{ const p=JSON.parse(localStorage.getItem(PLAN_KEY)||'null');
+    if(p&&Array.isArray(p.order)) return {order:p.order,custom:p.custom||{}}; }catch(e){}
+  return {order:BASE.map(e=>e.id),custom:{}};
+}
+let plan=loadPlan();
+function savePlan(){ localStorage.setItem(PLAN_KEY,JSON.stringify(plan)); }
+function planList(){
+  let ids=plan.order.filter(id=>baseById(id));
+  BASE.forEach(b=>{ if(!ids.includes(b.id)) ids.push(b.id); });
+  plan.order=ids;
+  return ids.map(id=>{ const b=baseById(id), c=plan.custom[id]||{};
+    return {...b, sets:c.sets??b.sets, reps:c.reps??b.reps, on:c.on!==false}; });
+}
+function activeList(){ return planList().filter(e=>e.on!==false); }
+const REST=12;
+function estSeconds(ex){
+  if(ex.type==='hold') return ex.sets*ex.reps*(ex.holdSecs||25)+ex.reps*4+6;
+  return ex.sets*ex.reps*(ex.repSecs||3)+Math.max(0,ex.sets-1)*REST+8;
+}
+function fmtMin(sec){ const m=Math.max(1,Math.round(sec/60)); return `~${m} min`; }
+function totalEst(){ return activeList().reduce((a,e)=>a+estSeconds(e),0); }
+
+function load(){ try{ const r=JSON.parse(localStorage.getItem(STORE)||'{}'); if(r.date===todayKey) return r.done||{}; }catch(e){} return {}; }
+let doneState=load();
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY)||'{}'); }catch(e){ return {}; } }
+let history=loadHist();
+function recordHistory(){
+  const list=activeList(), total=list.length, done=list.filter(e=>doneState[e.id]).length;
+  if(done>0) history[todayKey]={done,total}; else delete history[todayKey];
+  localStorage.setItem(HIST_KEY,JSON.stringify(history));
+}
+function save(){ localStorage.setItem(STORE,JSON.stringify({date:todayKey,done:doneState})); recordHistory(); }
+
+const d=new Date();
+const wd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()];
+const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+document.getElementById('today').textContent=`${wd}, ${mo} ${d.getDate()}, ${d.getFullYear()}`;
+
+const SEARCH={
+  birddog:'bird dog exercise',
+  happybaby:'happy baby pose yoga',
+  breathing:'diaphragmatic breathing exercise',
+  childpose:"child's pose side stretch yoga",
+  squats:'bodyweight squat exercise form',
+  sumosquat:'sumo squat exercise',
+  clamshells:'clamshell exercise glute',
+  hipadduction:'side lying hip adduction exercise',
+  butterfly:'supine butterfly stretch',
+  catcamel:'cat camel exercise',
+  monsterwalks:'monster walk exercise resistance band',
+  bandwalks:'lateral band walk exercise',
+  marches:'dead bug march core exercise'
+};
+function mediaBtns(ex){
+  const q=encodeURIComponent(SEARCH[ex.id]||ex.name);
+  return `<div class="media">`+
+    `<a href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">🔍 Photos</a>`+
+    `<a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">🎬 Video</a>`+
+  `</div>`;
+}
+
+/* ---------- Today ---------- */
+const list=document.getElementById('list');
+function renderToday(){
+  const items=activeList();
+  list.innerHTML='';
+  items.forEach(ex=>{
+    const card=document.createElement('div');
+    card.className='ex'+(doneState[ex.id]?' done':'');
+    card.dataset.id=ex.id;
+    const metaText=`${ex.sets} sets × ${ex.reps} ${ex.type==='reps'?'reps':'holds'}`;
+    let toolsHTML='';
+    if(ex.type==='reps'){
+      toolsHTML=`
+        <div class="tool"><div class="tool-label">Rep counter</div>
+          <div class="counter-row"><button class="cbtn" data-act="dec">–</button>
+          <div class="cval"><span class="rc">0</span><small>/${ex.reps}</small></div>
+          <button class="cbtn" data-act="inc">+</button></div></div>
+        <div class="tool"><div class="tool-label">Sets</div>
+          <div class="counter-row"><button class="cbtn" data-act="sdec">–</button>
+          <div class="cval"><span class="sc">0</span><small>/${ex.sets}</small></div>
+          <button class="cbtn" data-act="sinc">+</button></div></div>`;
+    } else {
+      toolsHTML=`
+        <div class="tool" style="flex-basis:100%"><div class="tool-label">Hold timer</div>
+          <div class="timer-val tv">00:30</div>
+          <div class="tbtns"><button class="tbtn" data-act="tstart">Start</button>
+          <button class="tbtn ghost" data-act="treset">Reset</button></div></div>`;
+    }
+    card.innerHTML=`
+      <div class="ex-head">
+        <div class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="ex-info"><div class="ex-name">${ex.name}</div><div class="ex-meta">${metaText}</div></div>
+        <div class="chev"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div class="ex-body"><div class="ex-body-inner">
+        ${ex.img}
+        ${mediaBtns(ex)}
+        <div class="ex-desc">${ex.desc}</div>
+        <div class="tools">${toolsHTML}</div>
+        <button class="done-btn" data-done>${doneState[ex.id]?'Done ✓ (tap to undo)':'Mark as done'}</button>
+      </div></div>`;
+    list.appendChild(card);
+
+    card.querySelector('.ex-head').addEventListener('click',()=>card.classList.toggle('open'));
+    card.querySelector('[data-done]').addEventListener('click',e=>{
+      e.stopPropagation();
+      doneState[ex.id]=!doneState[ex.id];
+      card.classList.toggle('done',doneState[ex.id]);
+      e.target.textContent=doneState[ex.id]?'Done ✓ (tap to undo)':'Mark as done';
+      save(); updateProgress();
+    });
+    if(ex.type==='reps'){
+      let r=0,s=0; const rc=card.querySelector('.rc'),sc=card.querySelector('.sc');
+      card.querySelectorAll('.cbtn').forEach(btn=>btn.addEventListener('click',e=>{
+        e.stopPropagation(); const a=btn.dataset.act;
+        if(a==='inc'){ r++; if(r>ex.reps){ r=0; if(s<ex.sets){ s++; sc.textContent=s; } } }
+        if(a==='dec') r=Math.max(0,r-1);
+        if(a==='sinc') s=Math.min(ex.sets,s+1);
+        if(a==='sdec') s=Math.max(0,s-1);
+        rc.textContent=r; sc.textContent=s;
+      }));
+    } else {
+      let secs=30,timerId=null; const tv=card.querySelector('.tv');
+      const fmt=x=>`00:${String(x).padStart(2,'0')}`;
+      card.querySelectorAll('.tbtn').forEach(btn=>btn.addEventListener('click',e=>{
+        e.stopPropagation(); const a=btn.dataset.act;
+        if(a==='tstart'){
+          if(timerId){ clearInterval(timerId); timerId=null; btn.textContent='Start'; return; }
+          btn.textContent='Pause';
+          timerId=setInterval(()=>{ secs--; tv.textContent=fmt(Math.max(0,secs));
+            if(secs<=0){ clearInterval(timerId); timerId=null; btn.textContent='Start'; secs=30;
+              tv.textContent='Done ✓'; if(navigator.vibrate) navigator.vibrate(200);
+              setTimeout(()=>tv.textContent=fmt(30),1500); } },1000);
+        }
+        if(a==='treset'){ clearInterval(timerId); timerId=null; secs=30; tv.textContent=fmt(30);
+          card.querySelector('[data-act="tstart"]').textContent='Start'; }
+      }));
+    }
+  });
+  updateProgress();
+}
+function updateProgress(){
+  const items=activeList(), total=items.length, done=items.filter(e=>doneState[e.id]).length;
+  document.getElementById('pcount').textContent=`${done} / ${total}`;
+  document.getElementById('pfill').style.width=total?(done/total*100)+'%':'0%';
+  document.getElementById('alldone').style.display=(total&&done===total)?'block':'none';
+  document.getElementById('estLine').textContent='Estimated time today: '+fmtMin(totalEst());
+}
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if(confirm('Reset all of today\'s check-ins?')){ doneState={}; save(); renderToday(); }
+});
+
+/* ---------- Plan ---------- */
+const planListEl=document.getElementById('planList');
+function renderPlan(){
+  const items=planList();
+  document.getElementById('planTotal').textContent='Full routine '+fmtMin(totalEst());
+  planListEl.innerHTML='';
+  items.forEach((ex,idx)=>{
+    const row=document.createElement('div');
+    row.className='plan-row'+(ex.on===false?' off':'');
+    row.dataset.id=ex.id;
+    row.innerHTML=`
+      <div class="plan-top">
+        <div class="pdrag" title="Drag to reorder"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></div>
+        <div class="mv">
+          <button data-mv="up" ${idx===0?'disabled':''}>▲</button>
+          <button data-mv="down" ${idx===items.length-1?'disabled':''}>▼</button>
+        </div>
+        <div class="plan-name">${ex.name}<div class="plan-type">${ex.type==='reps'?'Reps':'Hold / Stretch'} · ≈${fmtMin(estSeconds(ex))}</div></div>
+        <button class="ptoggle ${ex.on===false?'':'on'}" data-tg>${ex.on===false?'Skipped':'✓ Included'}</button>
+      </div>
+      <div class="plan-edit">
+        <div class="pe-group"><span class="lbl">Sets</span>
+          <button class="sbtn" data-ed="sdec">−</button><span class="pe-val sv">${ex.sets}</span><button class="sbtn" data-ed="sinc">+</button></div>
+        <div class="pe-group"><span class="lbl">${ex.type==='reps'?'Reps':'Holds'}</span>
+          <button class="sbtn" data-ed="rdec">−</button><span class="pe-val rv">${ex.reps}</span><button class="sbtn" data-ed="rinc">+</button></div>
+      </div>`;
+    planListEl.appendChild(row);
+
+    const cur=()=>plan.custom[ex.id]||(plan.custom[ex.id]={});
+    row.querySelector('[data-mv="up"]').addEventListener('click',()=>moveItem(ex.id,-1));
+    row.querySelector('[data-mv="down"]').addEventListener('click',()=>moveItem(ex.id,1));
+    row.querySelector('[data-tg]').addEventListener('click',()=>{ const c=cur(); c.on=(ex.on===false); savePlan(); renderPlan(); });
+    const sv=row.querySelector('.sv'), rv=row.querySelector('.rv'), et=row.querySelector('.plan-type');
+    const refresh=()=>{ const c=plan.custom[ex.id]||{}; const eff={...ex,sets:c.sets??ex.sets,reps:c.reps??ex.reps};
+      et.textContent=(ex.type==='reps'?'Reps':'Hold / Stretch')+' · ≈'+fmtMin(estSeconds(eff));
+      document.getElementById('planTotal').textContent='Full routine '+fmtMin(totalEst()); };
+    row.querySelector('[data-ed="sinc"]').addEventListener('click',()=>{ const c=cur(); c.sets=Math.min(9,(c.sets??ex.sets)+1); sv.textContent=c.sets; savePlan(); refresh(); });
+    row.querySelector('[data-ed="sdec"]').addEventListener('click',()=>{ const c=cur(); c.sets=Math.max(1,(c.sets??ex.sets)-1); sv.textContent=c.sets; savePlan(); refresh(); });
+    row.querySelector('[data-ed="rinc"]').addEventListener('click',()=>{ const c=cur(); c.reps=Math.min(50,(c.reps??ex.reps)+1); rv.textContent=c.reps; savePlan(); refresh(); });
+    row.querySelector('[data-ed="rdec"]').addEventListener('click',()=>{ const c=cur(); c.reps=Math.max(1,(c.reps??ex.reps)-1); rv.textContent=c.reps; savePlan(); refresh(); });
+  });
+}
+function moveItem(id,dir){
+  const ids=planList().map(e=>e.id);
+  const i=ids.indexOf(id), j=i+dir;
+  if(j<0||j>=ids.length) return;
+  [ids[i],ids[j]]=[ids[j],ids[i]];
+  plan.order=ids; savePlan(); renderPlan();
+}
+let planSortable=null;
+function initPlanSort(){
+  if(planSortable||typeof Sortable==='undefined') return;
+  planSortable=new Sortable(planListEl,{ handle:'.pdrag', animation:160, delay:120, delayOnTouchOnly:true,
+    onEnd:()=>{ const ids=[...planListEl.children].map(c=>c.dataset.id).filter(Boolean);
+      if(ids.length){ plan.order=ids; savePlan(); renderPlan(); } } });
+}
+document.getElementById('planReset').addEventListener('click',()=>{
+  if(confirm('Restore the default order, sets and reps? (your check-in history is kept)')){
+    plan={order:BASE.map(e=>e.id),custom:{}}; savePlan(); renderPlan();
+  }
+});
+
+/* ---------- Progress ---------- */
+function dstr(dt){ return dt.toISOString().slice(0,10); }
+function renderProgress(){
+  // stats
+  let total=Object.keys(history).length;
+  const now=new Date(), ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  let month=Object.keys(history).filter(k=>k.startsWith(ym)).length;
+  // streak of full days
+  let streak=0; let cur=new Date();
+  const isFull=k=>history[k]&&history[k].done>=history[k].total&&history[k].total>0;
+  if(!isFull(dstr(cur))) cur.setDate(cur.getDate()-1);
+  while(isFull(dstr(cur))){ streak++; cur.setDate(cur.getDate()-1); }
+  document.getElementById('stStreak').textContent=streak;
+  document.getElementById('stMonth').textContent=month;
+  document.getElementById('stTotal').textContent=total;
+
+  // calendar: 5 weeks, Monday start
+  const grid=document.getElementById('calGrid');
+  grid.innerHTML='';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(h=>{
+    const c=document.createElement('div'); c.className='cal-h'; c.textContent=h; grid.appendChild(c);
+  });
+  const t=new Date(); t.setHours(0,0,0,0);
+  const monIdx=(t.getDay()+6)%7;
+  const start=new Date(t); start.setDate(t.getDate()-monIdx-28);
+  for(let i=0;i<35;i++){
+    const dt=new Date(start); dt.setDate(start.getDate()+i);
+    const k=dstr(dt);
+    const cell=document.createElement('div'); cell.className='cell';
+    if(dt>t){ cell.classList.add('empty'); grid.appendChild(cell); continue; }
+    const h=history[k];
+    if(h&&h.total){
+      const ratio=h.done/h.total;
+      if(ratio>=1) cell.style.background='#43b97f';
+      else cell.style.background=`rgba(58,143,214,${(.35+.5*ratio).toFixed(2)})`;
+      if(ratio>=1||ratio>0) cell.style.color='#fff';
+    }
+    cell.textContent=dt.getDate();
+    if(k===todayKey) cell.classList.add('today');
+    cell.title=h?`${k}: ${h.done}/${h.total} done`:`${k}: no check-in`;
+    grid.appendChild(cell);
+  }
+}
+
+/* ---------- Nav ---------- */
+const views={today:document.getElementById('view-today'),plan:document.getElementById('view-plan'),progress:document.getElementById('view-progress')};
+const titles={today:"Today's PT 🧘",plan:'Exercise Plan ⚙️',progress:'My Progress 📈'};
+function show(v){
+  Object.keys(views).forEach(k=>views[k].classList.toggle('active',k===v));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+  document.getElementById('vtitle').textContent=titles[v];
+  if(v==='today') renderToday();
+  if(v==='plan'){ renderPlan(); initPlanSort(); }
+  if(v==='progress') renderProgress();
+}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
+
+/* ---------- Voice guide ---------- */
+const overlay=document.getElementById('overlay');
+const gStep=document.getElementById('gStep'),gName=document.getElementById('gName'),
+      gSub=document.getElementById('gSub'),gPose=document.getElementById('gPose'),
+      gCount=document.getElementById('gCount'),gSet=document.getElementById('gSet'),
+      gPause=document.getElementById('gPause');
+const guide={running:false,paused:false,cancel:false,skip:false};
+let chosenVoice=null;
+function pickVoice(){
+  try{
+    const vs=speechSynthesis.getVoices()||[];
+    const en=vs.filter(v=>/^en/i.test(v.lang));
+    const female=/samantha|victoria|karen|moira|tessa|serena|allison|ava|susan|fiona|zira|female|google us english|google uk english female/i;
+    const male=/daniel|alex|fred|oliver|arthur|male|google uk english male/i;
+    const score=v=>{ let s=0; const nm=v.name||'', n=nm.toLowerCase();
+      if(n.includes('google')) s+=5;
+      if(/enhanced|premium|natural|siri|neural/i.test(nm)) s+=4;
+      if(female.test(nm)) s+=8;
+      if(male.test(nm)) s-=8;
+      if(/compact|eloquence/i.test(n)) s-=4;
+      if((v.lang||'').toLowerCase()==='en-us') s+=1; return s; };
+    en.sort((a,b)=>score(b)-score(a));
+    chosenVoice=en[0]||null;
+  }catch(e){}
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function speak(text){
+  return new Promise(res=>{
+    if(!('speechSynthesis' in window)){ setTimeout(res,350); return; }
+    try{ const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=0.95; u.pitch=1.06;
+      if(chosenVoice) u.voice=chosenVoice; u.onend=res; u.onerror=res; speechSynthesis.speak(u); }
+    catch(e){ res(); }
+  });
+}
+function wait(ms){
+  return new Promise(res=>{ let el=0; const step=100;
+    const iv=setInterval(()=>{ if(guide.cancel||guide.skip){ clearInterval(iv); res(); return; }
+      if(guide.paused) return; el+=step; if(el>=ms){ clearInterval(iv); res(); } },step);
+  });
+}
+function pace(ms){
+  const f=document.getElementById('gPaceFill'); if(!f) return;
+  f.style.transition='none'; f.style.width='0%'; void f.offsetWidth;
+  f.style.transition='width '+ms+'ms linear'; f.style.width='100%';
+}
+async function runGuide(){
+  guide.running=true; guide.cancel=false; guide.paused=false; gPause.textContent='Pause';
+  overlay.classList.add('show');
+  const seq=activeList();
+  const totalUnits=Math.max(1,seq.reduce((a,e)=>a+e.sets*e.reps,0));
+  let doneUnits=0;
+  const setProg=()=>{ const f=document.getElementById('gProgFill'); if(f) f.style.width=(doneUnits/totalUnits*100)+'%'; };
+  setProg();
+  await speak('Let us start today\'s exercises. Follow along with me.');
+  for(let i=0;i<seq.length;i++){
+    if(guide.cancel) break;
+    guide.skip=false; const ex=seq[i]; const baseUnits=doneUnits;
+    gStep.textContent=`Exercise ${i+1} of ${seq.length}`;
+    gName.textContent=ex.name; gSub.textContent=`${ex.sets} sets × ${ex.reps} ${ex.type==='reps'?'reps':'holds'}`;
+    gPose.innerHTML=ex.img; gCount.textContent=''; gSet.textContent='';
+    await speak(ex.name);
+    if(!guide.skip&&!guide.cancel) await speak(`${ex.sets} sets of ${ex.reps} ${ex.type==='hold'?'holds':'reps'}. ${ex.cue}`);
+    for(let s=1;s<=ex.sets&&!guide.cancel&&!guide.skip;s++){
+      gSet.textContent=`Set ${s} of ${ex.sets}`;
+      if(ex.sets>1&&!guide.skip&&!guide.cancel) await speak(`Set ${s}`);
+      for(let r=1;r<=ex.reps&&!guide.cancel&&!guide.skip;r++){
+        if(ex.type==='hold'){
+          const hold=ex.holdSecs||25;
+          gCount.textContent='Hold'; pace(hold*1000); await speak(`Rep ${r}, hold`);
+          let left=hold;
+          while(left>0&&!guide.cancel&&!guide.skip){ gCount.textContent=left; await wait(1000); left--; }
+          if(!guide.skip&&!guide.cancel){ gCount.textContent='Relax'; await speak('Relax'); }
+        } else {
+          const iv=(ex.repSecs||4)*1000;
+          gCount.textContent=r; pace(iv); await speak(String(r));
+          await wait(Math.max(400,iv-700));
+        }
+        doneUnits=baseUnits+(s-1)*ex.reps+r; setProg();
+      }
+      if(s<ex.sets&&!guide.cancel&&!guide.skip){ gCount.textContent='Rest'; await speak('Take a short rest'); await wait(12000); }
+    }
+    doneUnits=baseUnits+ex.sets*ex.reps; setProg();
+    if(!guide.cancel){ doneState[ex.id]=true; save(); await speak('Great, done'); }
+  }
+  if(!guide.cancel){ const f=document.getElementById('gProgFill'); if(f) f.style.width='100%'; await speak('All exercises complete. Well done!'); }
+  endGuide();
+}
+function endGuide(){
+  guide.running=false; guide.cancel=true;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  overlay.classList.remove('show');
+  renderToday();
+}
+document.getElementById('startGuide').addEventListener('click',()=>{
+  if(guide.running) return;
+  try{ speechSynthesis.cancel(); const w=new SpeechSynthesisUtterance(' '); w.lang='en-US'; speechSynthesis.speak(w); }catch(e){}
+  runGuide();
+});
+gPause.addEventListener('click',()=>{
+  guide.paused=!guide.paused; gPause.textContent=guide.paused?'Resume':'Pause';
+  try{ guide.paused?speechSynthesis.pause():speechSynthesis.resume(); }catch(e){}
+});
+document.getElementById('gSkip').addEventListener('click',()=>{ guide.skip=true; try{ speechSynthesis.cancel(); }catch(e){} });
+document.getElementById('gStop').addEventListener('click',endGuide);
+
+recordHistory();
+show('today');
+</script>
+</body>
+</html>
